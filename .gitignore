@@ -1,0 +1,5 @@
+﻿.env
+__pycache__/
+*.pyc
+.ca_bundle.pem
+.claude/settings.local.json

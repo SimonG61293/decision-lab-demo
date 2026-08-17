@@ -1,0 +1,178 @@
+[
+  {
+    "id": "demo-seguridad-latam",
+    "name": "Cliente Demo - Seguridad LATAM",
+    "active": true,
+    "currency": "USD",
+    "objective_type": "leads",
+    "objectives": {
+      "monthly_leads": 450.0,
+      "target_cpl": 5.93,
+      "max_cpl": 7.9,
+      "monthly_budget": 2650.0
+    },
+    "meta_sources": [
+      {
+        "ad_account_id": "act_900000000000001",
+        "campaign_prefixes": [
+          "DEMO - SEG - FORM"
+        ]
+      }
+    ],
+    "crm": {
+      "env_prefix": "CRM_DEMO_SEGURIDAD_LATAM",
+      "campaign_field": "utm_campaign_c",
+      "status_field": "status",
+      "sub_status_field": "sub_status_c",
+      "state_mapping": {
+        "status": {
+          "Oportunidad": "positivo",
+          "Venta": "positivo"
+        },
+        "sub_status": {}
+      }
+    }
+  },
+  {
+    "id": "demo-telecom-fibra",
+    "name": "Cliente Demo - Telecom Fibra",
+    "active": true,
+    "currency": "USD",
+    "objective_type": "messaging",
+    "objectives": {
+      "monthly_leads": 9000.0,
+      "target_cpl": 0.73,
+      "max_cpl": 0.98,
+      "monthly_budget": 6570.0
+    },
+    "meta_sources": [
+      {
+        "ad_account_id": "act_900000000000002",
+        "campaign_prefixes": [
+          "DEMO - FIBRA - MOV"
+        ]
+      }
+    ],
+    "crm": {
+      "env_prefix": "CRM_DEMO_TELECOM_FIBRA",
+      "campaign_field": "utm_campaign_c",
+      "status_field": "status",
+      "sub_status_field": "sub_status_c",
+      "state_mapping": {
+        "status": {},
+        "sub_status": {}
+      },
+      "source_field": "lead_source",
+      "source_value": "Whatsapp"
+    }
+  },
+  {
+    "id": "demo-agentes-ia",
+    "name": "Cliente Demo - Agentes IA",
+    "active": true,
+    "currency": "USD",
+    "objective_type": "messaging",
+    "objectives": {
+      "monthly_leads": 600.0,
+      "target_cpl": 1.14,
+      "max_cpl": 1.52,
+      "monthly_budget": 900.0
+    },
+    "meta_sources": [
+      {
+        "ad_account_id": "act_900000000000003",
+        "campaign_prefixes": [
+          "DEMO - AGENTES - MSG"
+        ]
+      }
+    ],
+    "crm": {
+      "env_prefix": "CRM_DEMO_AGENTES_IA",
+      "campaign_field": "utm_campaign_c",
+      "status_field": "status",
+      "sub_status_field": "sub_status_c",
+      "state_mapping": {
+        "status": {
+          "No_Contesta": "negativo",
+          "Flujo_Incompleto": "intermedio",
+          "Flujo_Completo": "positivo",
+          "Venta": "positivo"
+        },
+        "sub_status": {}
+      }
+    }
+  },
+  {
+    "id": "demo-alarmas-cci",
+    "name": "Cliente Demo - Alarmas CCI",
+    "active": true,
+    "currency": "USD",
+    "objective_type": "leads",
+    "objectives": {
+      "monthly_leads": 1240.0,
+      "target_cpl": 2.77,
+      "max_cpl": 3.69,
+      "monthly_budget": 3435.0
+    },
+    "meta_sources": [
+      {
+        "ad_account_id": "act_900000000000004",
+        "campaign_prefixes": [
+          "DEMO - CCI - FORM"
+        ]
+      }
+    ],
+    "crm": {
+      "env_prefix": "CRM_DEMO_ALARMAS_CCI",
+      "campaign_field": "utm_campaign_c",
+      "status_field": "status",
+      "sub_status_field": "sub_status_c",
+      "state_mapping": {
+        "status": {
+          "Venta": "positivo"
+        },
+        "sub_status": {
+          "Negociacion_Presupuesto": "intermedio"
+        }
+      },
+      "source_field": "lead_source",
+      "source_value": "Facebook"
+    }
+  },
+  {
+    "id": "demo-seguridad-chile",
+    "name": "Cliente Demo - Seguridad Chile",
+    "active": true,
+    "currency": "USD",
+    "objective_type": "leads",
+    "objectives": {
+      "monthly_leads": 558.0,
+      "target_cpl": 3.75,
+      "max_cpl": 5.0,
+      "monthly_budget": 2093.0
+    },
+    "meta_sources": [
+      {
+        "ad_account_id": "act_900000000000005",
+        "campaign_prefixes": [
+          "DEMO - CL - FORM"
+        ]
+      }
+    ],
+    "crm": {
+      "env_prefix": "CRM_DEMO_SEGURIDAD_CHILE",
+      "campaign_field": "utm_campaign_c",
+      "status_field": "status",
+      "sub_status_field": "sub_status_c",
+      "state_mapping": {
+        "status": {
+          "Oportunidad": "positivo",
+          "Venta": "positivo"
+        },
+        "sub_status": {}
+      },
+      "source_field": "lead_source",
+      "source_value": "Facebook"
+    }
+  }
+]

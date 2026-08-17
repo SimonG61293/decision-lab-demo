@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "decision-lab-mvp",
+      "runtimeExecutable": "py",
+      "runtimeArgs": ["-m", "uvicorn", "app:app", "--reload"],
+      "port": 8000
+    }
+  ]
+}

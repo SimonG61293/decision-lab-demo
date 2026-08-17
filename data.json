@@ -1,0 +1,111 @@
+{
+  "client": {
+    "name": "Cliente Demo - Seguridad LATAM",
+    "daily_target": 15,
+    "target_cpl": 35,
+    "max_cpl": 40,
+    "yesterday_leads": 9,
+    "yesterday_spend": 342,
+    "seven_day_leads": 67,
+    "seven_day_spend": 2378.5
+  },
+  "campaigns": [
+    {
+      "id": "c1",
+      "name": "FORM 13/07 - 2",
+      "results": 4,
+      "spend": 323.66,
+      "adsets": [
+        {
+          "name": "IA 13/07",
+          "results": 1,
+          "spend": 96.08,
+          "ads": [
+            {
+              "name": "13/07 - Copia 2",
+              "results": 0,
+              "spend": 50.48
+            },
+            {
+              "name": "13/07 - Copia",
+              "results": 1,
+              "spend": 32.48
+            },
+            {
+              "name": "13/07",
+              "results": 0,
+              "spend": 13.12
+            }
+          ]
+        },
+        {
+          "name": "RMKT 13/07",
+          "results": 2,
+          "spend": 95.6,
+          "ads": []
+        },
+        {
+          "name": "Audiencia amplia",
+          "results": 1,
+          "spend": 82.41,
+          "ads": []
+        },
+        {
+          "name": "RMKT 13/07 - Copia",
+          "results": 2,
+          "spend": 63.04,
+          "ads": []
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "FORM GEO 16/06",
+      "results": 2,
+      "spend": 141.94,
+      "adsets": []
+    },
+    {
+      "id": "c3",
+      "name": "FORM 28/05",
+      "results": 8,
+      "spend": 478.32,
+      "adsets": []
+    },
+    {
+      "id": "c4",
+      "name": "FORM 13/07",
+      "results": 6,
+      "spend": 286.24,
+      "adsets": []
+    },
+    {
+      "id": "c5",
+      "name": "FORM 26/05",
+      "results": 13,
+      "spend": 219.56,
+      "adsets": []
+    },
+    {
+      "id": "c6",
+      "name": "FORM 14/05 - 2",
+      "results": 15,
+      "spend": 302.31,
+      "adsets": []
+    },
+    {
+      "id": "c7",
+      "name": "FORM 12/03",
+      "results": 10,
+      "spend": 314.02,
+      "adsets": []
+    },
+    {
+      "id": "c8",
+      "name": "FORM GEO 15/12",
+      "results": 4,
+      "spend": 143.35,
+      "adsets": []
+    }
+  ]
+}
