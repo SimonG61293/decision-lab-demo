@@ -32,3 +32,16 @@ API real, para poder mostrar el dashboard sin credenciales. La integración con 
 CRM ya se degrada sola sin credenciales (queda en "sin datos de CRM"), así que no
 necesita un mock aparte. Con un `.env` real (`META_ACCESS_TOKEN` presente y sin
 `DEMO_MODE=1`) la app vuelve a pegarle a Meta en vivo, sin tocar código.
+
+## Deploy a Render (gratis)
+
+1. Subí este repo a GitHub (repo nuevo, puede ser público o privado).
+2. En [render.com](https://render.com), "New +" → "Blueprint" → conectá el repo.
+   Render detecta `render.yaml` solo y configura build/start command y
+   `DEMO_MODE=true`.
+3. Alternativa manual (sin blueprint): "New +" → "Web Service", runtime
+   Python, build command `pip install -r requirements.txt`, start command
+   `uvicorn app:app --host 0.0.0.0 --port $PORT`, plan Free, variable de
+   entorno `DEMO_MODE=true`.
+4. El plan free "duerme" tras ~15 min de inactividad: el primer request
+   después de eso tarda ~30-60s en responder mientras arranca de nuevo.
