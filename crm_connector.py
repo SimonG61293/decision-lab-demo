@@ -6,7 +6,10 @@ from pathlib import Path
 import requests
 from dotenv import load_dotenv
 
-from meta_connector import build_ca_bundle, get_month_to_date_range
+from meta_connector import DEMO_MODE, build_ca_bundle, get_month_to_date_range
+
+if DEMO_MODE:
+    import demo_data
 
 load_dotenv()
 
@@ -460,6 +463,9 @@ def get_campaign_quality(crm_config, date_range=None, ad_id_map=None):
     Devuelve {"by_campaign": {nombre: {...}}, "by_adset": {nombre: {...}},
     "by_ad": {ad_id: {...}}}.
     """
+    if DEMO_MODE:
+        return demo_data.get_campaign_quality(period=date_range)
+
     state_mapping = crm_config.get("state_mapping", {})
     status_map = state_mapping.get("status", {})
     sub_status_map = state_mapping.get("sub_status", {})

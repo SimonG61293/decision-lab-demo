@@ -8,3 +8,5 @@ services:
     envVars:
       - key: DEMO_MODE
         value: "true"
+      - key: SESSION_SECRET_KEY
+        sync: false

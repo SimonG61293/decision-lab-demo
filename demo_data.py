@@ -10,11 +10,10 @@ Todo es determinista dentro del mismo dia (semilla = identificador + fecha
 de hoy), asi que refrescar la pagina no hace "saltar" los numeros, pero de
 un dia a otro si varian -- se siente como una fuente de datos viva.
 
-El CRM no necesita mock: sin credenciales en .env, crm_connector.get_campaign_quality
-ya levanta CRMError, y analysis.py ya lo atrapa devolviendo datos vacios (mismo
-comportamiento que "CRM caido" en produccion) -- por eso el resumen comercial
-(oportunidades, calidad) aparece en cero en la demo, el resto del dashboard
-(leads, gasto, CPL, estados, prioridades) funciona igual.
+get_campaign_quality (mas abajo) mockea ademas el cruce con el CRM: sin
+credenciales reales no hay forma de tener datos genuinos, asi que se
+simulan por nombre de campana/conjunto (y por ID de anuncio) para que la
+columna "Comercial" del dashboard no quede vacia en la demo.
 """
 import hashlib
 import random
@@ -265,6 +264,131 @@ def get_campaign_adsets_mtd(account_id, campaign_id, objective_type="leads"):
         )
 
     return result
+
+
+CRM_POSITIVE_LABELS = ["Venta", "Oportunidad"]
+CRM_INTERMEDIATE_LABELS = ["En seguimiento", "Cotización enviada"]
+CRM_NEGATIVE_LABELS = ["No contesta", "Descartado"]
+
+# Perfiles comerciales fijos por nombre real (no al azar), para que la demo
+# siempre muestre variedad: campanas en verde puro, otras en verde con
+# algunos conjuntos en amarillo, otras en amarillo y otras en rojo (ver
+# comercialCell en el HTML: pct>=70 verde, >=40 amarillo, si no rojo).
+# CAMPAIGN_SUFFIXES se recorre desde el indice 0 y get_campaigns siempre
+# genera al menos 3 campanas (randint(3, 5)), asi que los primeros 3
+# sufijos (verde/amarillo/rojo) siempre estan presentes.
+CAMPAIGN_COMMERCIAL_PROFILES = {
+    "Prospectos": "green",
+    "Retargeting": "yellow",
+    "Audiencia Amplia": "red",
+    "Lookalike": "green",
+    "Geo Segmentada": "yellow",
+    "Formulario Corto": "green",
+}
+ADSET_COMMERCIAL_PROFILES = {
+    "Interés amplio": "green",
+    "Remarketing 30d": "green",
+    "Lookalike 1%": "yellow",
+    "Geo Capital": "green",
+    "Creativo Video": "yellow",
+    "Creativo Carrusel": "red",
+    "Audiencia Fría": "red",
+    "Audiencia Cálida": "green",
+}
+AD_COMMERCIAL_PROFILES = ("green", "yellow", "red")
+
+# Margen de sobra respecto a los cortes de comercialCell (70/40) para que
+# el redondeo de los conteos enteros nunca empuje el resultado al balde
+# vecino.
+CRM_PROFILE_PCT_RANGE = {
+    "green": (80, 96),
+    "yellow": (48, 64),
+    "red": (8, 32),
+}
+
+
+def _campaign_commercial_profile(name):
+    suffix = name.rsplit(" - ", 1)[-1] if " - " in name else name
+    return CAMPAIGN_COMMERCIAL_PROFILES.get(suffix, "green")
+
+
+def _adset_commercial_profile(name):
+    return ADSET_COMMERCIAL_PROFILES.get(name, "yellow")
+
+
+def _ad_commercial_profile(ad_id):
+    return AD_COMMERCIAL_PROFILES[_seed_int("ad_commercial_profile", ad_id) % 3]
+
+
+def _synth_category_counts(rng, target_pct, total):
+    intermedio = min(round(total * rng.uniform(0.15, 0.45)), total)
+    remaining = total - intermedio
+    positivo = round(target_pct * total / 100 - intermedio * 0.5)
+    positivo = max(0, min(positivo, remaining))
+    negativo = total - positivo - intermedio
+    return positivo, intermedio, negativo
+
+
+def _synth_quality(kind, key, profile, period):
+    rng = _rng("crm_quality", kind, key, profile, period or "current")
+    total = rng.randint(9, 22)
+    low, high = CRM_PROFILE_PCT_RANGE[profile]
+    target_pct = rng.uniform(low, high)
+    positivo, intermedio, negativo = _synth_category_counts(rng, target_pct, total)
+
+    breakdown = []
+    if positivo:
+        breakdown.append({
+            "category": "positivo", "count": positivo,
+            "label": rng.choice(CRM_POSITIVE_LABELS),
+        })
+    if intermedio:
+        breakdown.append({
+            "category": "intermedio", "count": intermedio,
+            "label": rng.choice(CRM_INTERMEDIATE_LABELS),
+        })
+    if negativo:
+        breakdown.append({
+            "category": "negativo", "count": negativo,
+            "label": rng.choice(CRM_NEGATIVE_LABELS),
+        })
+
+    return {
+        "leads_classified": total,
+        "quality_pct": round((positivo + intermedio * 0.5) / total * 100, 1),
+        "opportunities": positivo,
+        "category_breakdown": breakdown,
+    }
+
+
+class _DemoQualityBucket(dict):
+    """
+    Dict "vago": el resultado por campana/conjunto/anuncio se genera y
+    cachea recien la primera vez que se pide (via .get, el unico metodo
+    que usa analysis.py sobre estos baldes) en vez de precalcular todo el
+    universo posible de nombres -- asi no hace falta conocer de antemano
+    que campanas/conjuntos va a pedir cada cliente.
+    """
+
+    def __init__(self, kind, profile_resolver, period):
+        super().__init__()
+        self._kind = kind
+        self._profile_resolver = profile_resolver
+        self._period = period
+
+    def get(self, key, default=None):
+        if key not in self:
+            profile = self._profile_resolver(key)
+            self[key] = _synth_quality(self._kind, key, profile, self._period)
+        return dict.get(self, key, default)
+
+
+def get_campaign_quality(period=None):
+    return {
+        "by_campaign": _DemoQualityBucket("campaign", _campaign_commercial_profile, period),
+        "by_adset": _DemoQualityBucket("adset", _adset_commercial_profile, period),
+        "by_ad": _DemoQualityBucket("ad", _ad_commercial_profile, period),
+    }
 
 
 def get_adset_ads_mtd(adset_id, objective_type="leads"):

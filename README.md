@@ -11,7 +11,9 @@ pip install -r requirements.txt
 uvicorn app:app --reload
 ```
 
-4. Abrir `http://127.0.0.1:8000`
+4. Abrir `http://127.0.0.1:8000`. El login es de exhibición para la demo del
+   concurso: acepta cualquier usuario/contraseña (los campos ya vienen
+   precargados), no hay credenciales reales que configurar.
 
 ## Alcance
 
@@ -27,11 +29,11 @@ No se conecta todavía con OpenAI.
 ## Modo demo
 
 Si no hay `META_ACCESS_TOKEN` en `.env` (o si se setea `DEMO_MODE=1` explícitamente),
-la app sirve datos de Meta simulados (ver `demo_data.py`) con la misma forma que la
-API real, para poder mostrar el dashboard sin credenciales. La integración con el
-CRM ya se degrada sola sin credenciales (queda en "sin datos de CRM"), así que no
-necesita un mock aparte. Con un `.env` real (`META_ACCESS_TOKEN` presente y sin
-`DEMO_MODE=1`) la app vuelve a pegarle a Meta en vivo, sin tocar código.
+la app sirve datos de Meta y de CRM simulados (ver `demo_data.py`) con la misma
+forma que las APIs reales, para poder mostrar el dashboard completo —incluida la
+columna "Comercial"— sin credenciales. Con un `.env` real (`META_ACCESS_TOKEN`
+presente y sin `DEMO_MODE=1`) la app vuelve a pegarle a Meta y al CRM en vivo, sin
+tocar código.
 
 ## Deploy a Render (gratis)
 
@@ -43,5 +45,10 @@ necesita un mock aparte. Con un `.env` real (`META_ACCESS_TOKEN` presente y sin
    Python, build command `pip install -r requirements.txt`, start command
    `uvicorn app:app --host 0.0.0.0 --port $PORT`, plan Free, variable de
    entorno `DEMO_MODE=true`.
-4. El plan free "duerme" tras ~15 min de inactividad: el primer request
+4. Opcional: configurá en el dashboard de Render → Environment la variable
+   `SESSION_SECRET_KEY` (queda como `sync: false` en `render.yaml`, así que
+   Render la pide en vez de commitearla) para que las sesiones persistan entre
+   reinicios del servicio. Si no la configurás, la app usa una clave fija por
+   defecto.
+5. El plan free "duerme" tras ~15 min de inactividad: el primer request
    después de eso tarda ~30-60s en responder mientras arranca de nuevo.
