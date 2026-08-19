@@ -572,6 +572,10 @@ def analyze_client(client_config):
                         "crm_leads_classified": crm_quality_by_adset.get(
                             adset["name"], {}
                         ).get("leads_classified"),
+                        "category_breakdown": crm_quality_by_adset.get(
+                            adset["name"], {}
+                        ).get("category_breakdown")
+                        or [],
                     }
                     for adset in campaign.get("adsets", [])
                 ],

@@ -813,12 +813,12 @@ button.submit:disabled{opacity:.6;cursor:default}
 <label for="username">Usuario</label>
 <div class="input-icon-wrap">
 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-<input id="username" name="username" autocomplete="username" autofocus value="demo">
+<input id="username" name="username" autocomplete="username" value="demo" readonly>
 </div>
 <label for="password">Contraseña</label>
 <div class="input-icon-wrap password-wrap">
 <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-<input id="password" name="password" type="password" autocomplete="current-password" value="demo2026">
+<input id="password" name="password" type="password" autocomplete="current-password" value="demo2026" readonly>
 <button type="button" class="toggle-password" id="togglePassword" aria-label="Mostrar contraseña">
 <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
 </button>
@@ -1799,7 +1799,7 @@ function openCampaign(id) {
             sevenDayTrendTip(money(adset.seven_day_cpl), adset.previous_seven_day_cpl != null ? money(adset.previous_seven_day_cpl) : null)
           )}</td>
           <td>${badge(adset.status)}</td>
-          <td>${comercialCell(adset.crm_quality_pct, adset.crm_leads_classified)}</td>
+          <td>${comercialCell(adset.crm_quality_pct, adset.crm_leads_classified, adset.category_breakdown)}</td>
           <td data-adset-mtd-spend="${adset.id}">—</td>
         </tr>
       `).join('')

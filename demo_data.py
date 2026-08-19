@@ -108,6 +108,53 @@ def get_ad_id_map(account_id):
     return mapping
 
 
+def _campaign_id_from_name(name):
+    """
+    campaign_id recalculable solo a partir del nombre (el nombre ya incluye
+    el prefijo del cliente, asi que es unico por cliente+campana sin
+    necesitar account_id). Permite reconstruir el roster de conjuntos de una
+    campana en cualquier punto del codigo que solo tenga el nombre a mano
+    (p. ej. el cruce CRM por campana, ver _rollup_campaign_quality).
+    """
+    return f"demo_c_{_seed_int(name) % 10 ** 12}"
+
+
+def _adset_id_from_name(name):
+    """
+    Igual que _campaign_id_from_name pero para conjuntos: el cruce con el
+    CRM matchea conjuntos por NOMBRE (utm_term_c), nunca por ID -- asi que
+    dos conjuntos con el mismo nombre en campanas distintas ya comparten la
+    misma calidad comercial (ver _rollup_adset_quality). Que el id tambien
+    dependa solo del nombre (no de la campana que lo contiene) hace que el
+    roster de anuncios de "Interes amplio" sea el MISMO se lo mire desde
+    donde se lo mire, en vez de reproducir a nivel anuncio el mismo
+    desacople que tenian antes campana y conjunto.
+    """
+    return f"demo_as_{_seed_int(name) % 10 ** 12}"
+
+
+def _campaign_adset_roster(campaign_id):
+    """
+    Lista fija de (id, nombre) de conjuntos para una campana, seedeada solo
+    por campaign_id. get_campaigns (tabla de conjuntos embebida) y
+    get_campaign_adsets_mtd (panel de detalle comercial, via endpoint
+    separado) generaban antes CADA UNO su propio roster independiente --
+    mismo campaign_id, distinta cantidad/nombres de conjuntos, asi que el
+    cruce con el CRM (que matchea por nombre) daba numeros distintos en la
+    tabla y en el detalle para la MISMA campana. Compartir este roster hace
+    que ambos lados siempre miren los mismos conjuntos.
+    """
+    rng = _rng("campaign_adset_roster", campaign_id)
+    count = rng.randint(2, 4)
+    return [
+        {
+            "id": _adset_id_from_name(ADSET_NAMES[j % len(ADSET_NAMES)]),
+            "name": ADSET_NAMES[j % len(ADSET_NAMES)],
+        }
+        for j in range(count)
+    ]
+
+
 def get_campaigns(account_id, prefixes, objective_type="leads"):
     prefix = (prefixes[0] if prefixes else "DEMO").strip()
     base_cpl = _base_cpl(account_id, objective_type)
@@ -120,7 +167,7 @@ def get_campaigns(account_id, prefixes, objective_type="leads"):
     for i in range(n):
         suffix = CAMPAIGN_SUFFIXES[i % len(CAMPAIGN_SUFFIXES)]
         name = f"{prefix} - {suffix}"
-        campaign_id = f"demo_c_{_seed_int(account_id, prefix, name) % 10 ** 12}"
+        campaign_id = _campaign_id_from_name(name)
         bucket = _bucket_for_index(rng, i, n)
 
         seven_day_cpl = _cpl_for_bucket(rng, bucket, base_cpl)
@@ -144,20 +191,18 @@ def get_campaigns(account_id, prefixes, objective_type="leads"):
         budget = round(seven_day_spend / 7 * rng.uniform(0.9, 1.3), 2)
 
         adsets = []
-        adset_count = rng.randint(2, 4)
+        roster = _campaign_adset_roster(campaign_id)
 
-        for j in range(adset_count):
-            adset_name = ADSET_NAMES[(i * 3 + j) % len(ADSET_NAMES)]
-            adset_id = f"demo_as_{_seed_int(campaign_id, adset_name) % 10 ** 12}"
-            adset_bucket = _bucket_for_index(rng, j, adset_count)
+        for j, entry in enumerate(roster):
+            adset_bucket = _bucket_for_index(rng, j, len(roster))
             adset_cpl = _cpl_for_bucket(rng, adset_bucket, base_cpl)
             adset_leads = rng.randint(2, 20)
             adset_spend = round(adset_cpl * adset_leads, 2)
 
             adsets.append(
                 {
-                    "id": adset_id,
-                    "name": adset_name,
+                    "id": entry["id"],
+                    "name": entry["name"],
                     "results": adset_leads,
                     "spend": adset_spend,
                     "cpl": adset_cpl,
@@ -239,15 +284,13 @@ def get_recent_days(account_id, prefixes, objective_type="leads"):
 def get_campaign_adsets_mtd(account_id, campaign_id, objective_type="leads"):
     base_cpl = _base_cpl(account_id, objective_type)
     rng = _rng("campaign_adsets_mtd", campaign_id)
-    count = rng.randint(2, 5)
+    roster = _campaign_adset_roster(campaign_id)
     days_elapsed = _mtd_days_elapsed() or 1
 
     result = []
 
-    for i in range(count):
-        name = ADSET_NAMES[i % len(ADSET_NAMES)]
-        adset_id = f"demo_as_{_seed_int(campaign_id, name) % 10 ** 12}"
-        bucket = _bucket_for_index(rng, i, count)
+    for i, entry in enumerate(roster):
+        bucket = _bucket_for_index(rng, i, len(roster))
         cpl_value = _cpl_for_bucket(rng, bucket, base_cpl)
         daily_leads = rng.uniform(0.5, 4)
         mtd_leads = max(round(daily_leads * days_elapsed), 0)
@@ -255,8 +298,8 @@ def get_campaign_adsets_mtd(account_id, campaign_id, objective_type="leads"):
 
         result.append(
             {
-                "id": adset_id,
-                "name": name,
+                "id": entry["id"],
+                "name": entry["name"],
                 "active": rng.random() > 0.15,
                 "mtd_leads": mtd_leads,
                 "mtd_spend": mtd_spend,
@@ -270,31 +313,14 @@ CRM_POSITIVE_LABELS = ["Venta", "Oportunidad"]
 CRM_INTERMEDIATE_LABELS = ["En seguimiento", "Cotización enviada"]
 CRM_NEGATIVE_LABELS = ["No contesta", "Descartado"]
 
-# Perfiles comerciales fijos por nombre real (no al azar), para que la demo
-# siempre muestre variedad: campanas en verde puro, otras en verde con
-# algunos conjuntos en amarillo, otras en amarillo y otras en rojo (ver
-# comercialCell en el HTML: pct>=70 verde, >=40 amarillo, si no rojo).
-# CAMPAIGN_SUFFIXES se recorre desde el indice 0 y get_campaigns siempre
-# genera al menos 3 campanas (randint(3, 5)), asi que los primeros 3
-# sufijos (verde/amarillo/rojo) siempre estan presentes.
-CAMPAIGN_COMMERCIAL_PROFILES = {
-    "Prospectos": "green",
-    "Retargeting": "yellow",
-    "Audiencia Amplia": "red",
-    "Lookalike": "green",
-    "Geo Segmentada": "yellow",
-    "Formulario Corto": "green",
-}
-ADSET_COMMERCIAL_PROFILES = {
-    "Interés amplio": "green",
-    "Remarketing 30d": "green",
-    "Lookalike 1%": "yellow",
-    "Geo Capital": "green",
-    "Creativo Video": "yellow",
-    "Creativo Carrusel": "red",
-    "Audiencia Fría": "red",
-    "Audiencia Cálida": "green",
-}
+# Perfil comercial fijo por ad_id (hash, no curado a mano: con 7 nombres de
+# anuncio compartidos entre todos los conjuntos no alcanza para variedad por
+# nombre como antes se hacia para conjunto). Es la unica capa que sigue
+# generandose de forma independiente -- CONJUNTO es la suma real de sus
+# anuncios (ver _rollup_adset_quality) y CAMPANA la suma real de sus
+# conjuntos (ver _rollup_campaign_quality), asi que el color de un conjunto
+# o una campana termina siendo el mix de lo que le toco en su roster, no un
+# valor curado aparte.
 AD_COMMERCIAL_PROFILES = ("green", "yellow", "red")
 
 # Margen de sobra respecto a los cortes de comercialCell (70/40) para que
@@ -305,15 +331,6 @@ CRM_PROFILE_PCT_RANGE = {
     "yellow": (48, 64),
     "red": (8, 32),
 }
-
-
-def _campaign_commercial_profile(name):
-    suffix = name.rsplit(" - ", 1)[-1] if " - " in name else name
-    return CAMPAIGN_COMMERCIAL_PROFILES.get(suffix, "green")
-
-
-def _adset_commercial_profile(name):
-    return ADSET_COMMERCIAL_PROFILES.get(name, "yellow")
 
 
 def _ad_commercial_profile(ad_id):
@@ -361,6 +378,70 @@ def _synth_quality(kind, key, profile, period):
     }
 
 
+def _merge_breakdown_items(breakdown_lists):
+    merged = {}
+    order = []
+    for breakdown in breakdown_lists:
+        for item in breakdown:
+            key = (item["category"], item["label"])
+            if key not in merged:
+                merged[key] = 0
+                order.append(key)
+            merged[key] += item["count"]
+    return [
+        {"category": category, "label": label, "count": merged[(category, label)]}
+        for category, label in order
+    ]
+
+
+def _rollup_breakdown(child_breakdowns):
+    breakdown = _merge_breakdown_items(child_breakdowns)
+    positivo = sum(item["count"] for item in breakdown if item["category"] == "positivo")
+    intermedio = sum(item["count"] for item in breakdown if item["category"] == "intermedio")
+    total = sum(item["count"] for item in breakdown)
+
+    return {
+        "leads_classified": total,
+        "quality_pct": round((positivo + intermedio * 0.5) / total * 100, 1) if total else 0.0,
+        "opportunities": positivo,
+        "category_breakdown": breakdown,
+    }
+
+
+def _rollup_adset_quality(adset_name, period):
+    """
+    La calidad de un CONJUNTO es la suma real de sus anuncios -- mismo
+    roster (por nombre de conjunto, ver _adset_id_from_name) que ve
+    get_adset_ads_mtd cuando se entra al detalle "Anuncios de este
+    conjunto", asi que el desglose del conjunto siempre cierra con lo que
+    se ve al hacer drill-down a nivel anuncio.
+    """
+    adset_id = _adset_id_from_name(adset_name)
+    ads = get_adset_ads_mtd(adset_id)
+    child_breakdowns = [
+        _synth_quality(
+            "ad", ad["id"], _ad_commercial_profile(ad["id"]), period
+        )["category_breakdown"]
+        for ad in ads
+    ]
+    return _rollup_breakdown(child_breakdowns)
+
+
+def _rollup_campaign_quality(campaign_name, period):
+    """
+    La calidad de una CAMPANA es la suma real de sus conjuntos -- nunca un
+    numero independiente -- para que el desglose de arriba (campana) siempre
+    cierre con la suma de las tarjetas de sus conjuntos (mismo roster que
+    get_campaigns/get_campaign_adsets_mtd, ver _campaign_adset_roster).
+    """
+    roster = _campaign_adset_roster(_campaign_id_from_name(campaign_name))
+    child_breakdowns = [
+        _rollup_adset_quality(entry["name"], period)["category_breakdown"]
+        for entry in roster
+    ]
+    return _rollup_breakdown(child_breakdowns)
+
+
 class _DemoQualityBucket(dict):
     """
     Dict "vago": el resultado por campana/conjunto/anuncio se genera y
@@ -378,15 +459,20 @@ class _DemoQualityBucket(dict):
 
     def get(self, key, default=None):
         if key not in self:
-            profile = self._profile_resolver(key)
-            self[key] = _synth_quality(self._kind, key, profile, self._period)
+            if self._kind == "campaign":
+                self[key] = _rollup_campaign_quality(key, self._period)
+            elif self._kind == "adset":
+                self[key] = _rollup_adset_quality(key, self._period)
+            else:
+                profile = self._profile_resolver(key)
+                self[key] = _synth_quality(self._kind, key, profile, self._period)
         return dict.get(self, key, default)
 
 
 def get_campaign_quality(period=None):
     return {
-        "by_campaign": _DemoQualityBucket("campaign", _campaign_commercial_profile, period),
-        "by_adset": _DemoQualityBucket("adset", _adset_commercial_profile, period),
+        "by_campaign": _DemoQualityBucket("campaign", None, period),
+        "by_adset": _DemoQualityBucket("adset", None, period),
         "by_ad": _DemoQualityBucket("ad", _ad_commercial_profile, period),
     }
 

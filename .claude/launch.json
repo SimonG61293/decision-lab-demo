@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "decision-lab-mvp",
+      "name": "decision-lab-demo",
       "runtimeExecutable": "py",
       "runtimeArgs": ["-m", "uvicorn", "app:app", "--reload"],
       "port": 8000
